@@ -28,17 +28,27 @@ function injetarModaisAutenticacao() {
                             <small class="input-feedback"></small>
                         </div>
 
-                        <!-- Card com credenciais de teste do Admin para demonstração -->
-                        <div id="card-credenciais-admin" style="font-size: 0.78rem; color: #cbd5e1; background: #181818; border: 1px solid rgba(243, 156, 18, 0.35); padding: 0.7rem 0.85rem; border-radius: 10px; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.35rem;">
-                            <div style="display:flex;align-items:center;justify-content:space-between;gap:0.5rem;">
-                                <span style="color:#f39c12;font-weight:800;text-transform:uppercase;letter-spacing:0.04em;font-size:0.7rem;">
-                                    🛡️ Acesso Administrativo (Demo)
-                                </span>
-                                <button type="button" id="btn-preencher-admin" style="background:rgba(243,156,18,0.16);border:1px solid rgba(243,156,18,0.45);color:#f39c12;font-size:0.7rem;font-weight:800;padding:0.2rem 0.55rem;border-radius:6px;cursor:pointer;">
-                                    Preencher
+                        <!-- Painel Compacto de Acesso Rápido para Apresentação -->
+                        <div id="card-credenciais-demo" style="font-size: 0.76rem; color: #cbd5e1; background: #181818; border: 1px solid rgba(255, 255, 255, 0.12); padding: 0.75rem 0.85rem; border-radius: 10px; margin-bottom: 1rem; display: flex; flex-direction: column; gap: 0.55rem;">
+                            <span style="color:#94a3b8;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;font-size:0.68rem;">
+                                ⚡ Preenchimento Rápido (Apresentação)
+                            </span>
+                            
+                            <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 0.45rem;">
+                                <button type="button" id="btn-preencher-admin" style="background:rgba(243,156,18,0.14);border:1px solid rgba(243,156,18,0.45);color:#f39c12;font-size:0.72rem;font-weight:800;padding:0.45rem 0.35rem;border-radius:7px;cursor:pointer;text-align:center;">
+                                    🛡️ Admin
+                                </button>
+                                <button type="button" id="btn-preencher-aluno-free" style="background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.45);color:#38bdf8;font-size:0.72rem;font-weight:800;padding:0.45rem 0.35rem;border-radius:7px;cursor:pointer;text-align:center;">
+                                    🎓 Só Cadastro
+                                </button>
+                                <button type="button" id="btn-preencher-aluno-pago" style="background:rgba(46,204,113,0.14);border:1px solid rgba(46,204,113,0.45);color:#2ecc71;font-size:0.72rem;font-weight:800;padding:0.45rem 0.35rem;border-radius:7px;cursor:pointer;text-align:center;">
+                                    💳 Com Checkout
                                 </button>
                             </div>
-                            <span>E-mail: <strong style="color:#ffffff;">admin@nankim.com.br</strong> · Senha: <strong style="color:#ffffff;">Nankim@2026#Adm</strong></span>
+
+                            <div id="info-perfil-selecionado" style="font-size:0.72rem; color:#94a3b8; line-height:1.35;">
+                                Clique em um perfil acima para preencher e-mail e senha automaticamente.
+                            </div>
                         </div>
 
                         <div class="login-acoes-auxiliares" id="container-esqueci-senha">
@@ -160,7 +170,7 @@ function obterUsuarios() {
         }
     }
 
-    // Garante que a conta administrativa padrão exista com a senha forte atualizada
+    // 1. Conta Administrativa
     const adminEmail = 'admin@nankim.com.br';
     const senhaForteAdmin = 'Nankim@2026#Adm';
     const idxAdmin = usuarios.findIndex((u) => String(u.email || '').toLowerCase() === adminEmail);
@@ -179,12 +189,71 @@ function obterUsuarios() {
         usuarios[idxAdmin].senha = senhaForteAdmin;
     }
 
+    // 2. Conta Aluno Apenas Cadastrado (Degustação Gratuita - Módulo I)
+    const alunoFreeEmail = 'cadastro@nankim.com.br';
+    const senhaAlunoFree = 'Nankim@2026#Free';
+    if (!usuarios.some((u) => String(u.email || '').toLowerCase() === alunoFreeEmail)) {
+        usuarios.push({
+            id: 2,
+            nome: 'Mariana Costa (Degustação)',
+            email: alunoFreeEmail,
+            telefone: '(61) 98888-1111',
+            senha: senhaAlunoFree,
+            role: 'aluno',
+            matriculado: false,
+            acessoBloqueado: false,
+            modulo1_liberado: true,
+            cursos: [
+                {
+                    id: 'fundamentos-desenho',
+                    nome: 'Fundamentos do Desenho',
+                    apenasModulo1: true,
+                    progresso: 0,
+                    ultimaAula: 0,
+                    aulasConcluidas: [],
+                    plano: 'Degustação Gratuita (Módulo I)',
+                    statusPagamento: 'gratuito'
+                }
+            ]
+        });
+    }
+
+    // 3. Conta Aluno Matriculado (Checkout Aprovado - Curso Completo)
+    const alunoPagoEmail = 'aluno@nankim.com.br';
+    const senhaAlunoPago = 'Nankim@2026#Alu';
+    if (!usuarios.some((u) => String(u.email || '').toLowerCase() === alunoPagoEmail)) {
+        usuarios.push({
+            id: 3,
+            nome: 'Lucas Mendes (Matriculado)',
+            email: alunoPagoEmail,
+            telefone: '(61) 99999-2222',
+            senha: senhaAlunoPago,
+            role: 'aluno',
+            matriculado: true,
+            acessoBloqueado: false,
+            modulo1_liberado: true,
+            cursos: [
+                {
+                    id: 'fundamentos-desenho',
+                    nome: 'Fundamentos do Desenho',
+                    apenasModulo1: false,
+                    progresso: 35,
+                    ultimaAula: 2,
+                    aulasConcluidas: [0, 1],
+                    plano: 'Curso Completo',
+                    statusPagamento: 'aprovado'
+                }
+            ]
+        });
+    }
+
     try {
         localStorage.setItem('nankim_db', JSON.stringify(usuarios));
     } catch (_) {}
 
     return usuarios;
 }
+
 function configurarAutenticacao() {
     const formLogin = document.getElementById('form-login');
     const formCadastro = document.getElementById('form-cadastro');
@@ -326,18 +395,48 @@ function configurarAutenticacao() {
         mensagem.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
+    function preencherCredenciaisDemo(email, senha, descricao) {
+        const emailInput = document.getElementById('login-email');
+        const senhaInput = document.getElementById('login-senha');
+        const infoBox = document.getElementById('info-perfil-selecionado');
+        if (emailInput) emailInput.value = email;
+        if (senhaInput) senhaInput.value = senha;
+        if (infoBox) infoBox.innerHTML = descricao;
+        mostrarMensagemGeral(formLogin, '');
+    }
+
     // 1. OUVINTE GLOBAL DE CLIQUES
     document.addEventListener('click', (e) => {
         const alvo = e.target instanceof Element ? e.target : null;
         if (!alvo) return;
 
-       if (alvo.closest('#btn-preencher-admin')) {
+        if (alvo.closest('#btn-preencher-admin')) {
             e.preventDefault();
-            const emailInput = document.getElementById('login-email');
-            const senhaInput = document.getElementById('login-senha');
-            if (emailInput) emailInput.value = 'admin@nankim.com.br';
-            if (senhaInput) senhaInput.value = 'Nankim@2026#Adm';
-            mostrarMensagemGeral(formLogin, '');
+            preencherCredenciaisDemo(
+                'admin@nankim.com.br',
+                'Nankim@2026#Adm',
+                '<strong style="color:#f39c12;">Admin:</strong> Acesso total ao painel administrativo (<code>admin@nankim.com.br</code>).'
+            );
+            return;
+        }
+
+        if (alvo.closest('#btn-preencher-aluno-free')) {
+            e.preventDefault();
+            preencherCredenciaisDemo(
+                'cadastro@nankim.com.br',
+                'Nankim@2026#Free',
+                '<strong style="color:#38bdf8;">Aluno Só Cadastro:</strong> Degustação gratuita apenas com Módulo I liberado (<code>cadastro@nankim.com.br</code>).'
+            );
+            return;
+        }
+
+        if (alvo.closest('#btn-preencher-aluno-pago')) {
+            e.preventDefault();
+            preencherCredenciaisDemo(
+                'aluno@nankim.com.br',
+                'Nankim@2026#Alu',
+                '<strong style="color:#2ecc71;">Aluno Com Checkout:</strong> Matrícula ativa com todos os módulos liberados (<code>aluno@nankim.com.br</code>).'
+            );
             return;
         }
 
@@ -398,7 +497,7 @@ function configurarAutenticacao() {
         }
     });
 
-// 2. VALIDAÇÃO DE CADASTRO (SEM BLOQUEAR DIGITAÇÃO E COM REGRA SIMPLES DE SENHA)
+    // 2. VALIDAÇÃO DE CADASTRO
     function validarNomeCad(marcarTouched = true) {
         if (marcarTouched) estadoCadastro.touched['cad-nome'] = true;
         salvarEstadoInputs();
@@ -473,7 +572,6 @@ function configurarAutenticacao() {
         atualizarReq('req-maiuscula', temMai, 'Pelo menos 1 letra maiúscula');
         atualizarReq('req-numero', temNum, 'Pelo menos 1 número');
 
-        // Oculta o requisito de símbolo especial para facilitar o cadastro
         const reqSimbolo = document.getElementById('req-simbolo');
         if (reqSimbolo) reqSimbolo.style.display = 'none';
 
@@ -489,7 +587,6 @@ function configurarAutenticacao() {
             grupo?.classList.remove('sucesso');
             if (feedback) feedback.textContent = 'Complete os 3 requisitos da senha abaixo.';
         } else {
-            // Enquanto o usuário ainda está digitando, não exibe mensagem vermelha de erro
             grupo?.classList.remove('erro', 'sucesso');
             if (feedback) feedback.textContent = '';
         }
@@ -574,7 +671,7 @@ function configurarAutenticacao() {
         checkTermosCad.addEventListener('change', () => validarTermosCad(true));
     }
 
-    // 3. SUBMISSÃO DO CADASTRO (LOGIN AUTOMÁTICO + MÓDULO 1 LIBERADO)
+    // 3. SUBMISSÃO DO CADASTRO
     if (formCadastro) {
         formCadastro.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -682,7 +779,7 @@ function configurarAutenticacao() {
         });
     }
 
-    // 4. SUBMISSÃO DO LOGIN ÚNICO (COM BLOQUEIO DENTRO DO PRÓPRIO MODAL)
+    // 4. SUBMISSÃO DO LOGIN ÚNICO
     if (formLogin) {
         formLogin.addEventListener('submit', (event) => {
             event.preventDefault();
@@ -704,7 +801,6 @@ function configurarAutenticacao() {
                 return;
             }
 
-            // Bloqueia o login diretamente dentro do modal bonito (sem redirecionar nem usar alert feio)
             if (usuario.acessoBloqueado === true) {
                 mostrarMensagemGeral(
                     formLogin,
@@ -770,7 +866,6 @@ function configurarAutenticacao() {
     }
 }
 
-// Limpa e fecha os modais caso o usuário clique no botão Voltar do navegador (bfcache)
 window.addEventListener('pageshow', () => {
     const modalLogin = document.getElementById('modal-login');
     const modalCadastro = document.getElementById('modal-cadastro');
