@@ -170,7 +170,7 @@ function obterUsuarios() {
         }
     }
 
-    // 1. Conta Administrativa
+    // 1. Conta Administrativa padrão
     const adminEmail = 'admin@nankim.com.br';
     const senhaForteAdmin = 'Nankim@2026#Adm';
     const idxAdmin = usuarios.findIndex((u) => String(u.email || '').toLowerCase() === adminEmail);
@@ -189,13 +189,13 @@ function obterUsuarios() {
         usuarios[idxAdmin].senha = senhaForteAdmin;
     }
 
-    // 2. Conta Aluno Apenas Cadastrado (Degustação Gratuita - Módulo I)
+    // 2. Conta Aluno Apenas Cadastrado (idêntica à estrutura gerada pelo formulário de cadastro)
     const alunoFreeEmail = 'cadastro@nankim.com.br';
     const senhaAlunoFree = 'Nankim@2026#Free';
     if (!usuarios.some((u) => String(u.email || '').toLowerCase() === alunoFreeEmail)) {
         usuarios.push({
             id: 2,
-            nome: 'Mariana Costa (Degustação)',
+            nome: 'Mariana Costa',
             email: alunoFreeEmail,
             telefone: '(61) 98888-1111',
             senha: senhaAlunoFree,
@@ -218,13 +218,13 @@ function obterUsuarios() {
         });
     }
 
-    // 3. Conta Aluno Matriculado (Checkout Aprovado - Curso Completo)
+    // 3. Conta Aluno Com Checkout (idêntica à estrutura de um aluno que concluiu a matrícula/pagamento)
     const alunoPagoEmail = 'aluno@nankim.com.br';
     const senhaAlunoPago = 'Nankim@2026#Alu';
     if (!usuarios.some((u) => String(u.email || '').toLowerCase() === alunoPagoEmail)) {
         usuarios.push({
             id: 3,
-            nome: 'Lucas Mendes (Matriculado)',
+            nome: 'Maycon Silva',
             email: alunoPagoEmail,
             telefone: '(61) 99999-2222',
             senha: senhaAlunoPago,
@@ -237,9 +237,9 @@ function obterUsuarios() {
                     id: 'fundamentos-desenho',
                     nome: 'Fundamentos do Desenho',
                     apenasModulo1: false,
-                    progresso: 35,
-                    ultimaAula: 2,
-                    aulasConcluidas: [0, 1],
+                    progresso: 0,
+                    ultimaAula: 0,
+                    aulasConcluidas: [],
                     plano: 'Curso Completo',
                     statusPagamento: 'aprovado'
                 }
@@ -252,6 +252,78 @@ function obterUsuarios() {
     } catch (_) {}
 
     return usuarios;
+}
+
+// Salva o estado global atual no perfil do aluno que estava logado antes e carrega o estado do aluno que está entrando
+function alternarEstadoStoragePorUsuario(usuarios, usuarioEntrando) {
+    const emailEntrando = String(usuarioEntrando.email || '').toLowerCase();
+
+    // A) Descobre quem estava usando o storage global por último e salva o progresso dele dentro de nankim_db
+    const ultimoEmailAtivo = localStorage.getItem('nankim_usuario_ativo_storage');
+    if (ultimoEmailAtivo && ultimoEmailAtivo !== emailEntrando) {
+        const idxAnterior = usuarios.findIndex((u) => String(u.email || '').toLowerCase() === ultimoEmailAtivo);
+        if (idxAnterior !== -1 && usuarios[idxAnterior].role === 'aluno') {
+            try {
+                const aulasGlobais = JSON.parse(localStorage.getItem('nankim_aulas_concluidas') || '[]');
+                const ultimaAulaGlobal = localStorage.getItem('nankim_ultima_aula');
+                const checklistsGlobais = JSON.parse(localStorage.getItem('nankim_checklists_aulas') || 'null');
+                const certGlobal = localStorage.getItem('nankim_certificado_liberado');
+
+                if (!Array.isArray(usuarios[idxAnterior].cursos) || usuarios[idxAnterior].cursos.length === 0) {
+                    usuarios[idxAnterior].cursos = [{
+                        id: 'fundamentos-desenho',
+                        nome: 'Fundamentos do Desenho',
+                        apenasModulo1: !usuarios[idxAnterior].matriculado,
+                        progresso: 0,
+                        ultimaAula: 0,
+                        aulasConcluidas: []
+                    }];
+                }
+
+                // Preserva o maior conjunto de aulas concluídas entre o nankim_db e o storage global
+                const aulasSalvasNoDb = Array.isArray(usuarios[idxAnterior].cursos[0].aulasConcluidas)
+                    ? usuarios[idxAnterior].cursos[0].aulasConcluidas
+                    : [];
+                const aulasFinais = aulasGlobais.length >= aulasSalvasNoDb.length ? aulasGlobais : aulasSalvasNoDb;
+
+                usuarios[idxAnterior].cursos[0].aulasConcluidas = aulasFinais;
+                if (ultimaAulaGlobal !== null) {
+                    usuarios[idxAnterior].cursos[0].ultimaAula = Number(ultimaAulaGlobal) || 0;
+                }
+                usuarios[idxAnterior]._backupChecklists = checklistsGlobais;
+                usuarios[idxAnterior]._backupCertificado = certGlobal;
+            } catch (_) {}
+        }
+    }
+
+    // B) Carrega para as chaves globais do navegador apenas o estado pertencente a `usuarioEntrando`
+    const cursoEntrando = Array.isArray(usuarioEntrando.cursos) && usuarioEntrando.cursos[0]
+        ? usuarioEntrando.cursos[0]
+        : { aulasConcluidas: [], ultimaAula: 0 };
+
+    const aulasDoUsuario = Array.isArray(cursoEntrando.aulasConcluidas) ? cursoEntrando.aulasConcluidas : [];
+
+    localStorage.setItem('nankim_aulas_concluidas', JSON.stringify(aulasDoUsuario));
+
+    if (cursoEntrando.ultimaAula !== undefined && cursoEntrando.ultimaAula !== null && aulasDoUsuario.length > 0) {
+        localStorage.setItem('nankim_ultima_aula', String(cursoEntrando.ultimaAula));
+    } else {
+        localStorage.removeItem('nankim_ultima_aula');
+    }
+
+    if (usuarioEntrando._backupChecklists) {
+        localStorage.setItem('nankim_checklists_aulas', JSON.stringify(usuarioEntrando._backupChecklists));
+    } else {
+        localStorage.removeItem('nankim_checklists_aulas');
+    }
+
+    if (usuarioEntrando._backupCertificado) {
+        localStorage.setItem('nankim_certificado_liberado', usuarioEntrando._backupCertificado);
+    } else {
+        localStorage.removeItem('nankim_certificado_liberado');
+    }
+
+    localStorage.setItem('nankim_usuario_ativo_storage', emailEntrando);
 }
 
 function configurarAutenticacao() {
@@ -425,7 +497,7 @@ function configurarAutenticacao() {
             preencherCredenciaisDemo(
                 'cadastro@nankim.com.br',
                 'Nankim@2026#Free',
-                '<strong style="color:#38bdf8;">Aluno Só Cadastro:</strong> Degustação gratuita apenas com Módulo I liberado (<code>cadastro@nankim.com.br</code>).'
+                '<strong style="color:#38bdf8;">Aluno Só Cadastro:</strong> Conta degustação apenas com Módulo I liberado (<code>cadastro@nankim.com.br</code>).'
             );
             return;
         }
@@ -435,7 +507,7 @@ function configurarAutenticacao() {
             preencherCredenciaisDemo(
                 'aluno@nankim.com.br',
                 'Nankim@2026#Alu',
-                '<strong style="color:#2ecc71;">Aluno Com Checkout:</strong> Matrícula ativa com todos os módulos liberados (<code>aluno@nankim.com.br</code>).'
+                '<strong style="color:#2ecc71;">Aluno Com Checkout:</strong> Conta matriculada com todos os módulos liberados (<code>aluno@nankim.com.br</code>).'
             );
             return;
         }
@@ -729,11 +801,8 @@ function configurarAutenticacao() {
             usuarios.push(novoUsuario);
 
             try {
+                alternarEstadoStoragePorUsuario(usuarios, novoUsuario);
                 localStorage.setItem('nankim_db', JSON.stringify(usuarios));
-                localStorage.setItem('nankim_aulas_concluidas', JSON.stringify([]));
-                localStorage.removeItem('nankim_ultima_aula');
-                localStorage.removeItem('nankim_checklists_aulas');
-                localStorage.removeItem('nankim_certificado_liberado');
                 localStorage.removeItem(`nankim_progresso_${email}`);
                 localStorage.removeItem(`nankim_notificacoes_${email}`);
 
@@ -827,7 +896,7 @@ function configurarAutenticacao() {
                 return;
             }
 
-            // B) SE FOR ALUNO -> GARANTE MÓDULO I E VAI PARA ÁREA DO ALUNO
+            // B) SE FOR ALUNO -> SALVA O ESTADO DA CONTA ANTERIOR E CARREGA O ESTADO DESTA CONTA
             if (!usuario.matriculado && usuario.modulo1_liberado !== true) {
                 usuario.modulo1_liberado = true;
             }
@@ -848,7 +917,9 @@ function configurarAutenticacao() {
             }
 
             try {
+                alternarEstadoStoragePorUsuario(usuarios, usuario);
                 localStorage.setItem('nankim_db', JSON.stringify(usuarios));
+
                 sessionStorage.setItem('nankim_sessao', JSON.stringify({
                     logado: true,
                     role: 'aluno',
